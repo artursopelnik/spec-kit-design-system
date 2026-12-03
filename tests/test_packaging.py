@@ -134,5 +134,5 @@ def test_the_extensionignore_keeps_what_runs():
         if any(fnmatch.fnmatch(path, pattern.lstrip("/")) for pattern in patterns)
     ]
     assert not dropped, f".extensionignore would drop {dropped}"
-    for dev_only in ("tests", "benchmarks"):
+    for dev_only in ("tests",):
         assert dev_only in patterns

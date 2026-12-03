@@ -165,7 +165,7 @@ GAP_HEADINGS = ["## What is needed", "## What was searched", "## What we are bui
 
 def test_the_readme_and_the_command_teach_one_gap_record():
     """The README taught `# Gap record: <Component>` with its own four headings;
-    the command and the benchmark sample use `# Gap: <capability>` with four
+    the command uses `# Gap: <capability>` with four
     different ones. Two formats for the artifact that has to travel to the
     design system's owners."""
     readme = body(REPO / "README.md")

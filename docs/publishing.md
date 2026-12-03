@@ -54,7 +54,7 @@ cd /tmp/check
 specify extension add design --from https://github.com/artursopelnik/spec-kit-design-system/archive/refs/tags/v0.3.0.zip
 specify preset add --dev .specify/extensions/design/preset
 specify extension info design
-ls .specify/extensions/design     # no tests/, no benchmarks/
+ls .specify/extensions/design     # no tests/
 ```
 
 The digest for the catalog entry's optional `sha256`:

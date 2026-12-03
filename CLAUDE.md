@@ -27,17 +27,6 @@ Hooks wired in `extension.yml`, not in the run command: `before_plan` → `desig
 
 The preset exists because extensions can only *replace* templates while presets can *append*; `preset/templates/*-addendum.md` compose design sections into spec/plan/constitution without forking them.
 
-## Benchmarks
-
-`benchmarks/` measures whether the extension improves outcomes: the same RFC in three arms (`unaided`, `speckit`, `extension`) against trimmed inventories of shadcn/Radix/MUI, scored by `benchmarks/harness/score.py` on five metrics. Two rules hold the suite up, both covered by `tests/test_benchmarks.py`:
-
-- **Every arm gets the design system**, in the same path, described by the same `AGENTS.md`. Changing one arm's setup without the others voids the run.
-- **Every metric is arm-neutral**: none may look for an artifact only the extension produces, or it measures which arm ran. Extension-only observations (design doc, gap records, ledger, validation rounds) are reported unscored.
-
-Three output forms, so a claim can be stated: continuous metrics (scoring), pass/fail `checks` per run (`k/n` rates in the report), and `benchmarks/harness/judge.py` for blind pairwise preference. Judging is only worth anything blinded — implementation files only, tooling redacted, sides swapped, key outside the judge's directory — and a test fails on any giveaway in a bundle. Token and cost accounting is recorded per run and printed next to the scores; never report a win without it.
-
-Cases (`benchmarks/cases/<id>/case.yml`) say what a good answer looks like per surface; `satisfied_by` names must exist in the system's inventory and cited principle ids must exist in whatever source is in force for that system (house file, or the default set for Radix). Never publish numbers this repo has not produced: no results are committed yet, and the READMEs say so.
-
 ## Invariants to preserve
 
 - **Transports differ on whether the adapter is guessing.** `Fetched.shape_is_guessed` is true for a CLI (a shipped adapter guesses at the envelope, so a mapping that resolves to nothing hands back the whole payload) and false for a file (the adapter knows the file's shape, so the same miss means the section is genuinely absent). Collapsing the two turns "no principles in this inventory" into "here is the entire inventory".
@@ -58,7 +47,7 @@ Cases (`benchmarks/cases/<id>/case.yml`) say what a good answer looks like per s
 
 ## Testing notes
 
-`tests/conftest.py` loads `design.py` via `importlib` as the `design` fixture and builds a minimal on-disk Spec Kit layout (`.specify/extensions/design/`, `.specify/feature.json`, `specs/<feature>/`). Tests are per-concern (`test_config`, `test_context`, `test_dispatch`, `test_principles`, `test_ledger`, `test_rfc`, `test_workflow`, `test_dod`, `test_cache`, `test_packaging`, `test_benchmarks`).
+`tests/conftest.py` loads `design.py` via `importlib` as the `design` fixture and builds a minimal on-disk Spec Kit layout (`.specify/extensions/design/`, `.specify/feature.json`, `specs/<feature>/`). Tests are per-concern (`test_config`, `test_context`, `test_dispatch`, `test_principles`, `test_ledger`, `test_rfc`, `test_workflow`, `test_dod`, `test_cache`, `test_packaging`).
 
 `tests/test_docs_consistency.py` is the odd one: it reads the shipped prose and checks it against the script — ledger examples name a real rung and survive validation, every gate key a command uses is one it declared and one the gate emits, the ladder and the state list are spelled the same way everywhere, one gap-record format. The command bodies are a layer a model acts on and nothing executes, which is where every defect found in review actually lived.
 

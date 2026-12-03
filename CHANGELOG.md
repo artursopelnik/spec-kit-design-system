@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- `benchmarks/` (cases, design system snapshots, runner, scorer, report and
+  judge) and its tests. `examples/setup-demo.sh` loses `--system` and `--case`,
+  which read the benchmark inventories; the Acme demo is unchanged.
+
 ## [0.3.0] - 2026-09-25
 
 Closer to what the guides on making a design system AI-ready ask for: spec
