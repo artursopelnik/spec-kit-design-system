@@ -4,9 +4,8 @@
 # examples/. What goes is what only this repository's own development needs.
 # tests/test_packaging.py checks that nothing a run needs is matched here.
 
-# Tests, benchmarks and their configuration
+# Tests and their configuration
 tests/
-benchmarks/
 pytest.ini
 
 # Repository and editor tooling

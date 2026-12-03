@@ -1,7 +1,7 @@
 # Design System Extension for Spec Kit
 
 [![Spec Kit](https://img.shields.io/badge/spec--kit-extension-blue?logo=github)](https://github.com/github/spec-kit)
-[![Version](https://img.shields.io/badge/version-0.3.0-green)](https://github.com/artursopelnik/spec-kit-design-system/releases)
+[![Version](https://img.shields.io/badge/version-1.0.0-green)](https://github.com/artursopelnik/spec-kit-design-system/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 <p align="center">
@@ -72,7 +72,7 @@ tribal knowledge, there is nothing to ask.
 that ships inside it:
 
 ```bash
-specify extension add design --from https://github.com/artursopelnik/spec-kit-design-system/archive/refs/tags/v0.3.0.zip
+specify extension add design --from https://github.com/artursopelnik/spec-kit-design-system/archive/refs/tags/v1.0.0.zip
 specify preset add --dev .specify/extensions/design/preset
 ```
 
@@ -111,15 +111,6 @@ cd /tmp/design-demo
 That builds a throwaway project wired to a fixture design system: ten
 components, two patterns, tokens, breakpoints, principles. Walk it with
 [examples/README.md](examples/README.md).
-
-Or point the demo at one of the real systems the benchmarks use, with the RFC
-and the code a benchmark case is about:
-
-```bash
-./examples/setup-demo.sh /tmp/shadcn-demo --system shadcn --case date-range-filter
-./examples/setup-demo.sh /tmp/radix-demo  --system radix  --case destructive-confirm
-./examples/setup-demo.sh /tmp/mui-demo    --system mui    --case toolbar-mobile
-```
 
 ## The RFC you write
 
@@ -226,7 +217,7 @@ that would bring something new into your codebase.
 | Rung | Question |
 |---|---|
 | 0. Recall | Has another feature already decided this? |
-| 1. Reuse | Does an existing component cover it? |
+| 1. Reuse | Does an existing component cover it? For a page, form or section: does a pattern, asked first? |
 | 2. Compose (pattern) | Does an existing pattern cover the arrangement? |
 | 3. Compose (components) | Can existing components be combined? |
 | 4. Extend | Can a component be extended through a sanctioned mechanism? |
@@ -418,23 +409,6 @@ The version prior decisions are checked against is read from the installed
 design system package (or `design_system_package`, or `design_system_version` in
 config), so staleness no longer depends on someone remembering to bump a number.
 
-## Does it actually help?
-
-[`benchmarks/`](benchmarks/) is there to answer that with numbers: the same RFC
-run by the agent alone, with Spec Kit, and with this extension, against trimmed
-snapshots of shadcn/ui, Radix UI and MUI. Every arm is handed the design system
-in the same place, and every measure is computable from any arm's output, so
-none of them rewards the extension for merely having run.
-
-The scores also read as pass or fail, so a result can be stated plainly, like
-*"used the component the system already had in 9 of 10 runs, against 4 of 10
-without it"*, beside what each arm cost in tokens and money. Scoring higher at
-three times the cost is a trade, not a win.
-
-**No results are published yet.** The suite ships the harness, the cases and the
-scorer. The numbers need an agent, many runs and a stated model.
-[benchmarks/README.md](benchmarks/README.md) says what to publish alongside one.
-
 ## How it is built
 
 Three layers, only the first is public:
@@ -533,7 +507,6 @@ principles/    default fallback set and an example
 preset/        spec, plan and constitution addenda
 templates/     RFC template
 examples/      fixture design system and demo project
-benchmarks/    cases, design system snapshots, scorer and report
 docs/          architecture, adapters, workflow, troubleshooting, publishing
 tests/         pytest suite, one file per concern
 ```

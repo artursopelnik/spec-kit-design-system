@@ -1159,8 +1159,15 @@ class ProcessTransport:
                 "not_found", source=command, detail={"error_code": code, "command": command}
             )
 
+        # A checker reports what it found through its exit code: a linter that
+        # finds an error exits 1 and still prints every finding. Only an exit
+        # code the adapter declares as an answer is read as one, and only when
+        # something was printed: a crash exits 1 too, and says nothing on stdout.
+        answered_with = set(spec.get("answer_exit_codes") or [])
+        exited_with_answer = proc.returncode in answered_with and bool(raw)
+
         # Anything else that failed is a failure to ask, not an answer.
-        if code or proc.returncode != 0:
+        if code or (proc.returncode != 0 and not exited_with_answer):
             detail = (proc.stderr or "").strip() or (
                 raw if parsed is None else json.dumps(parsed)
             )
@@ -2351,6 +2358,9 @@ SCAN_EXTENSIONS = {
 }
 SCAN_SKIP_PARTS = {"node_modules", ".git", "dist", "build", ".next", ".specify", "coverage"}
 SCAN_REPORTED = 200
+# Past this many files, `validate` is handed the directories that hold them
+# rather than one argument per file, so a large change does not overflow argv.
+VALIDATE_FILE_TARGETS = 100
 
 RAW_VALUE_PATTERNS = (
     ("color", re.compile(r"(?<![\w&/])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b")),
@@ -2548,6 +2558,231 @@ def contract_mentions(texts: list[str], names: set[str]) -> list[str]:
     return list(seen)
 
 
+# --- the design system's own validator ----------------------------------------
+
+# How checkers grade what they find. ESLint's numeric levels (2 error, 1 warn,
+# 0 off) and the words SARIF, Stylelint and most token audits use.
+SEVERITY_WORDS = {
+    "error": "error", "err": "error", "fatal": "error", "critical": "error",
+    "blocker": "error", "high": "error", "failure": "error",
+    "warning": "warning", "warn": "warning", "medium": "warning", "major": "warning",
+    "info": "info", "information": "info", "note": "info", "hint": "info",
+    "suggestion": "info", "low": "info", "minor": "info",
+}
+FINDING_LISTS = ("findings", "results", "issues", "violations", "diagnostics", "problems",
+                 "errors", "messages", "warnings")
+FINDING_FILE_KEYS = ("file", "path", "filePath", "filename", "source", "uri")
+FINDING_LINE_KEYS = ("line", "startLine", "line_number", "lineNumber", "row")
+FINDING_RULE_KEYS = ("rule", "ruleId", "rule_id", "code", "check", "id")
+FINDING_TEXT_KEYS = ("message", "text", "description", "title", "msg")
+
+
+def validate_targets(root: Path, files: list[Path]) -> tuple[list[str], str]:
+    """What `validate` is handed: the files the scan read, never a pattern.
+
+    A glob means whatever the receiving tool's matcher makes of it, and tools
+    disagree (shell, minimatch, fast-glob, none at all), so the same pattern
+    checks different files in different validators, or nothing. A path on disk
+    means one thing. Past `VALIDATE_FILE_TARGETS` files, the directories that
+    hold them stand in, with nested ones folded into their parents.
+    """
+    relative = [str(path.relative_to(root)) for path in files]
+    if len(relative) <= VALIDATE_FILE_TARGETS:
+        return relative, "files"
+    parents = sorted({str(path.parent.relative_to(root)) or "." for path in files})
+    kept: list[str] = []
+    for parent in parents:
+        if not any(parent == k or k == "." or parent.startswith(k + "/") for k in kept):
+            kept.append(parent)
+    return kept, "directories"
+
+
+def refused_validate_target(root: Path, target: str) -> str | None:
+    """Why a target handed to `query validate` is not a path, or None.
+
+    The same rule the scan follows, for the one call an agent makes by hand:
+    a file or a directory that exists, not a pattern for some tool to expand.
+    """
+    if not target:
+        return "validate needs a file or directory to check"
+    if (root / target).exists():
+        return None
+    if re.search(r"[*?]|\[[^\]]*\]|\{[^}]*,", target):
+        return (
+            f"'{target}' is a glob. Pass the files or directories to check: a pattern "
+            f"means whatever the validator's own matcher makes of it"
+        )
+    return f"'{target}' is not a file or directory in this project"
+
+
+def severity_of(value: Any) -> str:
+    """One of error, warning, info.
+
+    A finding nobody graded counts as an error. A checker that lists problems
+    without a level is listing problems, and reading silence as "only a
+    warning" is how a round passes on a validator's say-so it never gave.
+    """
+    if isinstance(value, bool):
+        return "error" if value else "info"
+    if isinstance(value, (int, float)):
+        return "error" if value >= 2 else "warning" if value >= 1 else "info"
+    if isinstance(value, str):
+        word = value.strip().lower()
+        if word.isdigit():
+            return severity_of(int(word))
+        return SEVERITY_WORDS.get(word, "error")
+    return "error"
+
+
+def first_of(item: dict, keys: tuple[str, ...]) -> Any:
+    for key in keys:
+        if item.get(key) not in (None, ""):
+            return item[key]
+    return None
+
+
+def finding_line(item: dict) -> int | None:
+    line = first_of(item, FINDING_LINE_KEYS)
+    if line is None:
+        for nested in ("location", "position", "start", "range", "region"):
+            inner = item.get(nested)
+            if isinstance(inner, dict):
+                line = finding_line(inner) if nested != "range" else finding_line(inner.get("start") or {})
+                if line is not None:
+                    break
+    try:
+        return int(line) if line is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def finding_file(root: Path, value: Any) -> str | None:
+    if not isinstance(value, str) or not value:
+        return None
+    value = value.removeprefix("file://")
+    path = Path(value)
+    if path.is_absolute():
+        try:
+            return str(path.resolve().relative_to(root.resolve()))
+        except ValueError:
+            return value
+    return str(Path(value.removeprefix("./")))
+
+
+def validate_findings(root: Path, data: Any) -> list[dict]:
+    """Whatever the validator printed, as `{file, line, severity, rule, message}`.
+
+    Shapes differ by tool: a flat list of findings, a list of files each with
+    its `messages` (ESLint, Stylelint's `warnings`), or an object holding one
+    such list. Reading them is stating what the tool said, not judging it; the
+    severity is the tool's own. Prose that cannot be read as findings is kept
+    as one ungraded finding, so it cannot pass for a clean answer.
+    """
+    if data in (None, "", [], {}):
+        return []
+    if isinstance(data, str):
+        return [{"file": None, "line": None, "severity": "error", "rule": None,
+                 "message": data.strip()[:ERROR_DETAIL_CHARS], "unparsed": True}]
+    if isinstance(data, dict):
+        listed = next((data[k] for k in FINDING_LISTS if isinstance(data.get(k), list)), None)
+        if listed is None:
+            return validate_findings(root, [data])
+        data = listed
+    if not isinstance(data, list):
+        return validate_findings(root, str(data))
+
+    out: list[dict] = []
+    for item in data:
+        if isinstance(item, str):
+            out.append({"file": None, "line": None, "severity": "error", "rule": None,
+                        "message": item[:ERROR_DETAIL_CHARS]})
+            continue
+        if not isinstance(item, dict):
+            continue
+        nested = next((item[k] for k in FINDING_LISTS if isinstance(item.get(k), list)), None)
+        if nested is not None:
+            parent_file = first_of(item, FINDING_FILE_KEYS)
+            for child in validate_findings(root, nested):
+                if child["file"] is None and parent_file is not None:
+                    child["file"] = finding_file(root, parent_file)
+                out.append(child)
+            continue
+        message = first_of(item, FINDING_TEXT_KEYS)
+        rule = first_of(item, FINDING_RULE_KEYS)
+        out.append({
+            "file": finding_file(root, first_of(item, FINDING_FILE_KEYS)),
+            "line": finding_line(item),
+            "severity": severity_of(item.get("severity", item.get("level"))),
+            "rule": None if rule is None else str(rule),
+            "message": "" if message is None else str(message)[:ERROR_DETAIL_CHARS],
+        })
+    return out
+
+
+def run_validator(ds: DesignSystem, files: list[Path]) -> dict:
+    """Run the mapped `validate` on what the scan read, and say what it found.
+
+    Not mapped: there is nothing to run, and the report says so. Mapped but
+    not answering: `available` is false, and that is never a clean result:
+    a validator that could not be asked has not said there are no errors.
+    """
+    if "validate" not in mapped_capabilities(ds.adapter):
+        return {"mapped": False, "ran": False}
+    if not files:
+        return {"mapped": True, "ran": False, "available": None,
+                "reason": "no files were scanned, so there was nothing to hand the validator"}
+    targets, kind = validate_targets(ds.root, files)
+    answer = ds.ask("validate", target=targets)
+    report: dict = {"mapped": True, "ran": True, "available": bool(answer.get("available")),
+                    "targets": targets, "target_kind": kind}
+    if not answer.get("available"):
+        report["reason"] = answer.get("reason", "validate did not answer")
+        report["findings"] = []
+        report["error_count"] = report["warning_count"] = 0
+        return report
+    findings = validate_findings(ds.root, answer.get("data"))
+    report["findings"] = findings
+    report["error_count"] = sum(1 for f in findings if f["severity"] == "error")
+    report["warning_count"] = sum(1 for f in findings if f["severity"] == "warning")
+    return report
+
+
+def merge_findings(raw: list[dict], raw_is_violation: bool, checked: list[dict]) -> list[dict]:
+    """One entry per place in the code, whoever found it.
+
+    The scan and the validator often flag the same line, a literal colour that
+    the design system's own lint rule also rejects. Reported apart, that is two
+    findings for one fix, and a fix round that ticks one leaves the other open.
+    """
+    places: dict[tuple, dict] = {}
+
+    def place(file: str | None, line: int | None) -> dict:
+        key = (file or "", line if line is not None else -1)
+        if key not in places:
+            places[key] = {"file": file, "line": line, "scan": [], "validate": []}
+        return places[key]
+
+    for entry in raw:
+        detail = {k: v for k, v in entry.items() if k not in ("file", "line")}
+        place(entry["file"], entry["line"])["scan"].append(detail)
+    for finding in checked:
+        detail = {k: v for k, v in finding.items() if k not in ("file", "line")}
+        place(finding["file"], finding["line"])["validate"].append(detail)
+
+    merged = []
+    for (_, _), entry in sorted(places.items()):
+        severities = {f["severity"] for f in entry["validate"]}
+        if "error" in severities or (entry["scan"] and raw_is_violation):
+            entry["severity"] = "violation"
+        elif "warning" in severities:
+            entry["severity"] = "warning"
+        else:
+            entry["severity"] = "note"
+        entry["sources"] = [s for s in ("scan", "validate") if entry[s]]
+        merged.append(entry)
+    return merged
+
+
 def scan_implementation(ds: DesignSystem, paths: list[str] | None = None) -> dict:
     """Raw values and token names in the implementation, stated rather than judged."""
     validation = ds.config.get("validation") or {}
@@ -2603,6 +2838,13 @@ def scan_implementation(ds: DesignSystem, paths: list[str] | None = None) -> dic
                     entry.update(token_for(kind, value, values))
                     raw.append(entry)
     code = "\n".join(corpus)
+    raw_is_violation = bool(has_tokens and validation.get("forbid_raw_values", True))
+    # Right after the scan, on exactly the files it read: the design system's
+    # own check, where the adapter maps one.
+    checked = run_validator(ds, files)
+    if checked.get("ran") and not checked.get("available"):
+        notes.append(unasked("validate", {"reason": checked.get("reason", "")}))
+    merged = merge_findings(raw, raw_is_violation, checked.get("findings") or [])
     not_seen = [
         name for name in contract
         if name not in unknown and not name.endswith("*")
@@ -2628,9 +2870,20 @@ def scan_implementation(ds: DesignSystem, paths: list[str] | None = None) -> dic
         # The raw values that are violations without argument: a literal where
         # the system has a token layer and forbids them. The count `--strict`
         # fails on, together with `unknown_tokens`.
-        "violation_count": (
-            len(raw) if has_tokens and validation.get("forbid_raw_values", True) else 0
-        ) + len(unknown),
+        # Counted by place, like `findings`: a literal the scan reports and the
+        # validator also rejects on the same line is one violation, not two.
+        # A validator error anywhere counts; so does every unknown token.
+        "violation_count": sum(1 for entry in merged if entry["severity"] == "violation")
+        + len(unknown),
+        # The design system's own `validate`, run on the files scanned. A
+        # mapped validator that did not answer (`ran` true, `available` false)
+        # blocks: it has not said there are no errors.
+        "validate": {k: v for k, v in checked.items() if k != "findings"},
+        "validate_findings": (checked.get("findings") or [])[:SCAN_REPORTED],
+        "validate_blocked": bool(checked.get("ran") and not checked.get("available")),
+        # Scan and validator findings merged by place (file, line): one entry,
+        # one fix, whoever found it.
+        "findings": merged[:SCAN_REPORTED],
         "notes": notes,
     }
 
@@ -3355,7 +3608,19 @@ def cmd_rfc(args: argparse.Namespace) -> None:
 
 def cmd_query(args: argparse.Namespace) -> None:
     params = dict(zip(CAPABILITY_REGISTRY[args.capability].positional, args.args))
-    result = DesignSystem.resolve().ask(args.capability, **params)
+    ds = DesignSystem.resolve()
+    if args.capability == "validate":
+        # Files or directories, never a glob; several may be named at once.
+        targets = list(args.args)
+        refused = next(
+            (why for why in (refused_validate_target(ds.root, t) for t in targets or [""]) if why),
+            None,
+        )
+        if refused:
+            emit(Answer.unavailable("validate", refused))
+            return
+        params = {"target": targets}
+    result = ds.ask(args.capability, **params)
 
     wanted = [name.strip() for name in (args.fields or "").split(",") if name.strip()]
     if wanted and result.get("available") and result.get("data") is not None:
@@ -3433,7 +3698,13 @@ def cmd_scan(args: argparse.Namespace) -> None:
     result = scan_implementation(DesignSystem.resolve(), args.path)
     # Nothing scanned is not a pass: a glob that matches nothing in CI would
     # otherwise go green forever.
-    strict_exit(bool(result["violation_count"]) or not result["files_scanned"], result, args)
+    strict_exit(
+        bool(result["violation_count"])
+        or not result["files_scanned"]
+        or result["validate_blocked"],
+        result,
+        args,
+    )
 
 
 def cmd_sync(args: argparse.Namespace) -> None:

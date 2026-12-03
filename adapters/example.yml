@@ -148,5 +148,10 @@ capabilities:
     # Some systems can check an implementation themselves: a lint rule, a token
     # audit, a codemod in --check mode. Mapping this makes the validate phase
     # ask the design system rather than only reasoning about it.
+    #
+    # `ds.sh scan` runs it right after the scan, with {target} expanded to the
+    # files it read (never a glob). A linter exits 1 when it finds an error;
+    # `answer_exit_codes` reads that as findings rather than as an outage.
     args: ["lint", "{target}"]
+    answer_exit_codes: [1]
     result_path: "data"

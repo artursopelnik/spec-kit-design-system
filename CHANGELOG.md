@@ -6,6 +6,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
+First stable release. The commands, the `ds.sh` JSON output, the adapter format
+and the artifact formats `workflow_status` reads are now covered by semantic
+versioning.
+
+### Added
+
+- Validate runs the design system's own `validate` in every round, right after
+  the scan: `ds.sh scan` hands it the files it read (or their directories past
+  a hundred), never a glob. Its error-severity findings are violations and
+  count in `violation_count`; findings at the same file and line as a scan
+  finding merge into one entry in `findings`, so one problem is one `DS-F`
+  finding. A mapped validator that does not answer sets `validate_blocked`,
+  which fails `--strict` and keeps the round from being clean.
+- `answer_exit_codes` in a capability mapping: exit codes that mean "checked,
+  here is what I found", so a linter's exit 1 is read as findings rather than
+  an outage.
+- `ds.sh query validate` takes several files or directories and refuses a glob.
+
+### Changed
+
+- Ladder Rung 1: for a page, form or section, `pattern` is asked before
+  `component`, and a pattern that fits as it stands ends the walk as Reuse.
+- CI and release workflows use `actions/checkout@v7`, `actions/setup-python@v7`
+  and `actions/setup-node@v7`.
+
+### Removed
+
+- `benchmarks/` (cases, design system snapshots, runner, scorer, report and
+  judge) and its tests. `examples/setup-demo.sh` loses `--system` and `--case`,
+  which read the benchmark inventories; the Acme demo is unchanged.
+
 ## [0.3.0] - 2026-09-25
 
 Closer to what the guides on making a design system AI-ready ask for: spec
@@ -496,7 +529,8 @@ Issue import and export. The catalog already covers both directions
 The ledger sits in `.specify/memory/` because `memory-loader` already loads
 that directory into agent context.
 
-[Unreleased]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/artursopelnik/spec-kit-design-system/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/artursopelnik/spec-kit-design-system/releases/tag/v0.1.0
