@@ -36,19 +36,19 @@ If a shipped adapter drifts from its CLI, fix the YAML — that is the whole poi
 
 The extension is written against these names only. Only `search` and `component` are strictly required; everything else improves what the workflow can do.
 
-| Capability        | What it answers                                                | Without it                              |
-| ----------------- | -------------------------------------------------------------- | --------------------------------------- |
-| `search`          | Ranked search across components, patterns, docs                | The reuse ladder cannot run             |
-| `component`       | Props, variants, states, accessibility notes for one component | Implementation guesses at the API       |
-| `pattern`         | A composed arrangement: pattern, template, block, recipe       | Rung 2 is skipped                       |
-| `tokens`          | Design tokens                                                  | "Use our tokens" is unenforceable       |
-| `breakpoints`     | Breakpoint names and widths                                    | The agent invents breakpoint names      |
-| `principles`      | The system's own principles and guidance                       | The default fallback set applies        |
-| `list_components` | Full inventory                                                 | Search carries the load alone           |
-| `describe`        | The CLI's own manifest                                         | Mapping drift is harder to diagnose     |
-| `extend`          | The sanctioned way to customize a component                    | Rung 4 is advice rather than a check    |
-| `validate`        | The system checking an implementation itself                   | Validation reasons rather than measures |
-| `report_gap`      | The system's intake for a missing component                    | Rung 5 dead-ends in a document          |
+| Capability        | What it answers                                                | Without it                                                                    |
+| ----------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `search`          | Ranked search across components, patterns, docs                | The reuse ladder cannot run                                                   |
+| `component`       | Props, variants, states, accessibility notes for one component | Implementation guesses at the API                                             |
+| `pattern`         | A composed arrangement: pattern, template, block, recipe       | Pages, forms and sections skip the pattern-first Reuse, and Rung 2 is skipped |
+| `tokens`          | Design tokens                                                  | "Use our tokens" is unenforceable                                             |
+| `breakpoints`     | Breakpoint names and widths                                    | The agent invents breakpoint names                                            |
+| `principles`      | The system's own principles and guidance                       | The default fallback set applies                                              |
+| `list_components` | Full inventory                                                 | Search carries the load alone                                                 |
+| `describe`        | The CLI's own manifest                                         | Mapping drift is harder to diagnose                                           |
+| `extend`          | The sanctioned way to customize a component                    | Rung 4 is advice rather than a check                                          |
+| `validate`        | The system checking an implementation itself                   | Validation reasons rather than measures                                       |
+| `report_gap`      | The system's intake for a missing component                    | Rung 5 dead-ends in a document                                                |
 
 An unmapped capability is reported `available: false` and the commands degrade. Nothing is faked.
 
@@ -189,6 +189,18 @@ component:
 `not_found_codes` lists the error codes that mean _"asked successfully, and it does not exist"_. Everything else — a non-zero exit, an undeclared code, a missing binary — is a failure to ask, reported as `available: false`.
 
 Get this backwards and a registry outage reads as an empty design system, which pushes the ladder toward building something new. That is the failure mode the whole extension exists to prevent, so it is worth the two minutes of reading your CLI's exit codes.
+
+### A checker's exit code
+
+```yaml
+validate:
+  args: ["lint", "--format", "json", "{target}"]
+  answer_exit_codes: [1]
+```
+
+A linter exits 1 when it finds an error, and prints every finding while it does. `answer_exit_codes` lists the exit codes that mean _"checked, and here is what I found"_, so the findings are read rather than reported as an outage. They only count when something was printed: a crash also exits 1, and says nothing on stdout.
+
+`validate` is run by `ds.sh scan`, right after the scan, on the files it read: `{target}` expands to one argument per file, or per directory once there are more than a hundred. It is never handed a glob. Findings are read from a list, from a list of files each with its `messages` or `warnings`, or from an object holding one under `findings`, `results`, `issues` and similar; each finding's `file`, `line`, `severity`, `rule` and `message` are taken under the names common tools use. A finding without a severity counts as an error.
 
 ## Overriding without forking
 

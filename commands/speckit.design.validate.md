@@ -49,9 +49,17 @@ The scan states what needs no judgement, and each of these is a finding without 
 - **`unknown_tokens`**: the contract or the spec names a token the design system does not have. A **violation**: a typo, or a token renamed since the spec was written.
 - **`tokens_not_seen`**: a real token the contract asks for appears nowhere in the scanned code under any usual spelling. Look where it belongs: if the surface uses it under a spelling the scan does not know, move on; if it is not used, that is a **violation**.
 
+**The design system's own validator.** Where the adapter maps `validate`, the scan has already run it, right after reading the files, on exactly those files. It is never handed a glob: a pattern means whatever the validator's own matcher makes of it, so the scan passes the files it read, or the directories that hold them once there are many (`validate.targets`, `validate.target_kind`). Do not run it again by hand with a pattern; to check something the scan did not read, scan that path. Read its part of the result:
+
+- **`validate_blocked` is true**: the validator is mapped and did not answer (`validate.reason`). That is not a clean result, it is no result. Record it in the round as a **violation** naming the reason, and do not write the round as clean.
+- **`validate_findings`** carry the validator's own `severity`. Every `error` is a **violation**, without further argument, exactly like a raw value: the design system said so. A `warning` is a **warning**; `info` is a **note**. A finding the validator did not grade is read as an error; if that is wrong, the adapter's mapping is what needs fixing.
+- **`findings`** is the scan and the validator merged **by place**: one entry per file and line, with what each of them said there under `scan` and `validate`, and the entry's `severity`. Write **one** `DS-F-nnn` per entry, not one per source: a literal colour that the scan reports and the design system's lint rule also rejects is one problem with one fix. Name both sources in the finding, so the fix answers both.
+
+`violation_count` already includes the validator's errors, counted by place like `findings`. **A round is never clean while the validator reports an error**, or while `validate_blocked` is true, whatever the review finds: a passing round over a validator that says otherwise is the checker overruling the design system.
+
 Then run the project's existing test command. A failing test is a finding like any other, and one you did not have to argue for.
 
-Both run in every round, full or fix: they are cheap, and they are how a fix that broke something else gets caught.
+All three run in every round, full or fix, in this order: scan, the design system's validator, tests. They are cheap, and they are how a fix that broke something else gets caught.
 
 ### 2. Full round: review the change
 
@@ -93,12 +101,6 @@ Check against the code, not against the spec's claims. The spec saying `PRIN-FOC
 - **Tokens**: settled by the scan in step 1; do not re-derive it by reading.
 - **Interaction**: is the feedback the spec required actually implemented?
 
-Where the adapter maps `validate`, the design system can check its own work. Run it and fold its output in:
-
-```
-.specify/extensions/design/scripts/bash/ds.sh query validate "<path or glob>" --json
-```
-
 **The Definition of Done.** `DOD_ITEMS` from the gate is the team's own Definition of Done. **If it is empty, skip this entirely** and say nothing about it: most projects keep no DoD, and a checker that reports on its absence is nagging about a feature they chose not to use.
 
 Where there are items, check each one against what the code and the repository actually show, not against what the plan intended. An item you cannot check (nothing in the repository could show it either way, such as a sign-off that happens in another system) is reported as unchecked with the reason, never as met. An unmet item is a **violation**, numbered into the same `DS-F-nnn` sequence. Quote the item as written when reporting it; do not rephrase it or split it into several findings.
@@ -114,9 +116,9 @@ In round 2 and later, do **not** review the whole change again. That was round 1
 - For every finding of the previous round that is now ticked (it is in `closed_findings`), check the code: is it actually fixed, and fixed the way the finding said? A ticked box whose problem is still there is reopened as a new finding that names the original.
 - A finding marked `[x]` with an argument instead of a fix: judge the argument. Accept it as a **note**, or reopen it.
 - Read what the fixes changed, and only that, for anything they broke.
-- The scan and the tests from step 1 have already run.
+- The scan, the design system's validator and the tests from step 1 have already run.
 
-A new finding in a fix round comes from the scan, the tests, or the code the fixes touched. Nothing else.
+A new finding in a fix round comes from the scan, the validator, the tests, or the code the fixes touched. Nothing else.
 
 ### 4. Write the round
 
@@ -126,11 +128,12 @@ Append a validation round to `DESIGN_DOC`. The heading and the checkbox format a
 ## Validation round 1 — 2026-05-14
 
 Principles source: `docs` (version 2025.4). Surface kinds: interactive, layout.
-Scan: 14 files, 2 raw values, 0 unknown tokens. Tests: 48 passed, 1 failed.
+Scan: 14 files, 2 raw values, 0 unknown tokens. Validator: 1 error, 0 warnings. Tests: 48 passed, 1 failed.
 
 - [ ] DS-F-001 **violation** · Date range · Bespoke `<input type="date">` pair; `DESIGN_DOC`
       committed to Rung 3 composition · Fix: use Calendar in Popover as recorded
-- [ ] DS-F-002 **violation** · Filter row · `padding: 12px` hardcoded · Fix: use `space.3`
+- [ ] DS-F-002 **violation** · Filter row · `padding: 12px` hardcoded (scan; validator
+      `acme/no-raw-spacing` at the same line) · Fix: use `space.3`
 - [ ] DS-F-003 **violation** · Filter row · PRIN-FOCUS-VISIBLE: `outline: none` with no
       replacement · Fix: restore a focus indicator from the system's focus token
 - [ ] DS-F-004 **warning** · Result table · No empty state · Fix: add per DS-006
@@ -140,11 +143,11 @@ Number findings sequentially across the whole feature, never restarting per roun
 
 Classify honestly:
 
-- **violation**: contradicts a `DS-` requirement, a principle in force, a recorded ladder decision, or the team's Definition of Done
+- **violation**: contradicts a `DS-` requirement, a principle in force, a recorded ladder decision, or the team's Definition of Done; or is an error the design system's validator reported
 - **warning**: a required dimension is unanswered, but nothing was contradicted
 - **note**: a defensible deviation, recorded so the next reader knows it was deliberate
 
-Do not pad the round. A checker that always finds something teaches people to ignore it; a clean round is a legitimate and reachable outcome, and when the work is clean, say so:
+Do not pad the round. A checker that always finds something teaches people to ignore it; a clean round is a legitimate and reachable outcome, and when the work is clean, say so. It is not clean while the validator reports an error or could not be asked:
 
 ```markdown
 ## Validation round 2 — 2026-05-14
@@ -191,6 +194,7 @@ Which round this was, full or fix; the scan's numbers; the number of violations,
 ## Done When
 
 - [ ] The scan ran and its raw values, unknown tokens and unseen tokens were each turned into a finding or accounted for
+- [ ] Where the adapter maps `validate`, it ran right after the scan on files or directories, never a glob; each of its errors is a violation, findings at the same place as a scan finding are one finding, and the round is not clean while it reports an error or did not answer
 - [ ] The project's tests were run and their result recorded in the round
 - [ ] In a full round: every surface in `DESIGN_DOC` was checked against what the code actually does, and bespoke UI absent from it is flagged
 - [ ] In a full round: every applicable principle was checked using its `verify` step and the design system's prose guidance, and skipped ids are named

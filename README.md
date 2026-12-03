@@ -217,7 +217,7 @@ that would bring something new into your codebase.
 | Rung | Question |
 |---|---|
 | 0. Recall | Has another feature already decided this? |
-| 1. Reuse | Does an existing component cover it? |
+| 1. Reuse | Does an existing component cover it? For a page, form or section: does a pattern, asked first? |
 | 2. Compose (pattern) | Does an existing pattern cover the arrangement? |
 | 3. Compose (components) | Can existing components be combined? |
 | 4. Extend | Can a component be extended through a sanctioned mechanism? |

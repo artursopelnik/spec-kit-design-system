@@ -254,3 +254,79 @@ def test_the_rfc_template_and_the_readme_teach_the_design_brief():
     assert "## Design guidelines" in template
     assert "## Design guidelines" in readme
     assert "no design decisions" not in readme, "the README still forbids the brief"
+
+
+# --- order: pattern before component, validator right after the scan -----------
+
+
+def test_pages_forms_and_sections_ask_for_a_pattern_before_a_component():
+    """A page assembled from components first rebuilds the system's own
+    pattern by hand. Rung 1 asks `pattern` first for exactly those surfaces,
+    and a pattern that fits is Reuse, ending the walk."""
+    check = body(REPO / "commands" / "speckit.design.check.md")
+    rung1 = check[check.index("**Rung 1, Reuse.**"):check.index("#### The full walk")]
+    assert "page, a form or a section" in rung1
+    assert rung1.index("query pattern") < rung1.index("query search"), (
+        "Rung 1 must ask for a pattern before it searches for a component"
+    )
+    assert rung1.index("query pattern") < rung1.index("query component")
+    assert "A pattern that fits the surface as it stands ends the walk as Reuse" in rung1
+    assert '"resolution": "reuse"' in rung1, "a fitting pattern is recorded as Reuse"
+    assert "carry it to Rung 2" in rung1, "a pattern needing parts around it is not Reuse"
+
+
+def test_the_ladder_table_says_the_pattern_comes_first(design):
+    readme = body(REPO / "README.md")
+    row = next(line for line in readme.splitlines() if line.startswith("| 1. Reuse"))
+    assert "pattern" in row and "page, form or section" in row
+    assert "reuse" in design.RESOLUTIONS
+
+
+def test_the_validator_runs_right_after_the_scan_in_every_round():
+    validate = body(REPO / "commands" / "speckit.design.validate.md")
+    step1 = validate[validate.index("### 1. Scan first"):validate.index("### 2. Full round")]
+    assert "**The design system's own validator.**" in step1
+    scan_at = step1.index("ds.sh scan")
+    validator_at = step1.index("**The design system's own validator.**")
+    tests_at = step1.index("run the project's existing test command")
+    assert scan_at < validator_at < tests_at, "order is scan, validator, tests"
+    assert "in every round, full or fix" in step1
+    full = validate[validate.index("### 2. Full round"):validate.index("### 3. Fix round")]
+    assert "query validate" not in full, "the validator moved out of the full-round-only review"
+
+
+def test_no_command_hands_the_validator_a_glob():
+    """`query validate "<path or glob>"` let a validator's own matcher decide
+    what was checked. Files or directories, the ones the scan read."""
+    for path in COMMANDS:
+        text = body(path)
+        for call in re.findall(r"query validate[^\n]*", text):
+            assert "glob" not in call and "*" not in call, f"{path.name}: {call}"
+    validate = body(REPO / "commands" / "speckit.design.validate.md")
+    assert "never handed a glob" in validate
+
+
+def test_validator_errors_are_violations_merged_by_place_and_block_a_clean_round():
+    validate = body(REPO / "commands" / "speckit.design.validate.md")
+    flat = re.sub(r"\s+", " ", validate)
+    assert "Every `error` is a **violation**" in flat
+    assert "merged **by place**" in flat and "Write **one** `DS-F-nnn` per entry" in flat
+    assert "A round is never clean while the validator reports an error" in flat
+    assert "`validate_blocked`" in flat
+    done = flat[flat.index("## Done When"):]
+    assert "never a glob" in done and "not clean while it reports an error" in done
+
+
+def test_every_scan_key_the_validate_command_reads_is_one_the_scan_emits(design, project, write_config):
+    import json as _json
+
+    inventory = project / ".design-system" / "inventory.json"
+    inventory.parent.mkdir(parents=True, exist_ok=True)
+    inventory.write_text(_json.dumps({"components": [], "tokens": {}}), encoding="utf-8")
+    write_config({"adapter": "static-json"})
+    emitted = set(design.scan_implementation(design.DesignSystem.resolve(), None))
+    validate = body(REPO / "commands" / "speckit.design.validate.md")
+    for key in ("validate_blocked", "validate_findings", "findings", "violation_count",
+                "raw_values", "unknown_tokens", "tokens_not_seen"):
+        assert f"`{key}`" in validate, f"the command no longer reads {key}"
+        assert key in emitted, f"the command reads {key}, which the scan never emits"

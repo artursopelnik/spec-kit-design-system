@@ -118,7 +118,17 @@ If the first wording misses, try one other before concluding there is nothing. A
 
 A prior decision is evidence, not an instruction. If adopting it would produce something the spec clearly does not want, say so and re-walk, but say so explicitly, because silently ignoring the ledger puts it back to being decoration.
 
-**Rung 1, Reuse.** Search once, then look at the strongest hit:
+**Rung 1, Reuse.** What you ask first depends on what the surface is.
+
+**If the surface is a page, a form or a section, ask for a pattern before a component**, when the adapter maps `pattern`:
+
+```
+.specify/extensions/design/scripts/bash/ds.sh query pattern "<capability phrase>"
+```
+
+A design system that ships a settings page, a sign-in form or a filter section has already decided how that arrangement goes, and assembling it from components first rebuilds the pattern by hand and drifts from it. **A pattern that fits the surface as it stands ends the walk as Reuse**: record the pattern as the decision, with `"resolution": "reuse"` in the ledger, and move on. A pattern that fits only once you arrange other parts around it is not Reuse; carry it to Rung 2. When no pattern fits, or `pattern` is not mapped, look for a component as for any other surface.
+
+For every other surface, and for a page, form or section with no fitting pattern, search once, then look at the strongest hit:
 
 ```
 .specify/extensions/design/scripts/bash/ds.sh query search "<capability phrase>"
@@ -135,7 +145,7 @@ Covering the surface includes looking the way the spec asks. Where the spec requ
 
 Reached only when Reuse does not hold. From here on the reasoning is the artifact, because it is what a reviewer, and the design system's owners, will read.
 
-**Rung 2, Compose from a pattern.** Query for an existing composed pattern (`ds.sh query pattern "<phrase>"`, and search again with pattern-shaped wording). Design systems often ship the exact arrangement you are about to rebuild.
+**Rung 2, Compose from a pattern.** Query for an existing composed pattern (`ds.sh query pattern "<phrase>"`, and search again with pattern-shaped wording). Design systems often ship the exact arrangement you are about to rebuild. For a page, form or section, Rung 1 already asked: start from the patterns it found, and compose here only when one needs parts arranged around it. A pattern that covered the surface as it stands was Reuse, and the walk never got here.
 
 **Rung 3, Compose from components.** Can two or more existing components be combined to cover the surface? State the composition explicitly (which components, how arranged). Prefer an ugly composition of owned parts over a pretty new abstraction.
 
@@ -184,8 +194,8 @@ Write `DESIGN_DOC` (`design-system.md` in the feature directory) with one sectio
 ## Surface: <capability phrase>
 
 **Resolution**: Reuse
-**Decision**: Button, `variant="primary"`
-**Source**: recalled `dd-004` | searched "submit action"
+**Decision**: Button, `variant="primary"` | SettingsPage pattern
+**Source**: recalled `dd-004` | searched "submit action" | pattern "account settings page"
 **Principles that apply**: PRIN-FOCUS-VISIBLE, ACME-TARGET-SIZE
 ```
 
