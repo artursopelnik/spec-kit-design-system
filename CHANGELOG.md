@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
+First stable release. The commands, the `ds.sh` JSON output, the adapter format
+and the artifact formats `workflow_status` reads are now covered by semantic
+versioning.
+
+### Changed
+
+- CI and release workflows use `actions/checkout@v7`, `actions/setup-python@v7`
+  and `actions/setup-node@v7`.
+
 ### Removed
 
 - `benchmarks/` (cases, design system snapshots, runner, scorer, report and
@@ -502,7 +513,8 @@ Issue import and export. The catalog already covers both directions
 The ledger sits in `.specify/memory/` because `memory-loader` already loads
 that directory into agent context.
 
-[Unreleased]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/artursopelnik/spec-kit-design-system/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/artursopelnik/spec-kit-design-system/releases/tag/v0.1.0
