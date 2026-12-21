@@ -25,6 +25,8 @@ versioning.
   here is what I found", so a linter's exit 1 is read as findings rather than
   an outage.
 - `ds.sh query validate` takes several files or directories and refuses a glob.
+- An npm package, `spec-kit-design-system`, published by the release workflow.
+  Spec Kit installs it from `node_modules` with `specify extension add --dev`.
 
 ### Changed
 

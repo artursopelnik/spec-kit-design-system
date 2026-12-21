@@ -1,0 +1,38 @@
+{
+  "name": "spec-kit-design-system",
+  "version": "1.0.0",
+  "description": "Give it an RFC. It runs the Spec Kit workflow and implements the change using your design system.",
+  "keywords": [
+    "spec-kit",
+    "design-system",
+    "design-tokens",
+    "accessibility",
+    "autonomous"
+  ],
+  "homepage": "https://github.com/artursopelnik/spec-kit-design-system",
+  "bugs": "https://github.com/artursopelnik/spec-kit-design-system/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/artursopelnik/spec-kit-design-system.git"
+  },
+  "license": "MIT",
+  "author": "artursopelnik",
+  "files": [
+    "extension.yml",
+    "config-template.yml",
+    ".extensionignore",
+    "CHANGELOG.md",
+    "commands",
+    "scripts",
+    "adapters",
+    "principles",
+    "preset",
+    "templates",
+    "docs",
+    "examples",
+    "!**/__pycache__"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
