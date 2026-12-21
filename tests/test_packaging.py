@@ -8,6 +8,7 @@ just on the machine that wrote them.
 from __future__ import annotations
 
 import fnmatch
+import json
 import re
 import stat
 import subprocess
@@ -90,6 +91,10 @@ def manifest() -> dict:
     return yaml.safe_load((REPO / "extension.yml").read_text(encoding="utf-8"))
 
 
+def npm_package() -> dict:
+    return json.loads((REPO / "package.json").read_text(encoding="utf-8"))
+
+
 def test_the_manifest_meets_the_catalog_checklist():
     ext = manifest()["extension"]
     assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", ext["id"])
@@ -115,6 +120,7 @@ def test_one_version_everywhere():
     version = manifest()["extension"]["version"]
     preset = yaml.safe_load((REPO / "preset" / "preset.yml").read_text(encoding="utf-8"))
     assert preset["preset"]["version"] == version
+    assert npm_package()["version"] == version
     changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
     assert re.search(rf"^## \[{re.escape(version)}\] - \d{{4}}-\d{{2}}-\d{{2}}$", changelog, re.M)
     assert f"version-{version}-" in (REPO / "README.md").read_text(encoding="utf-8")
@@ -136,3 +142,10 @@ def test_the_extensionignore_keeps_what_runs():
     assert not dropped, f".extensionignore would drop {dropped}"
     for dev_only in ("tests",):
         assert dev_only in patterns
+
+
+def test_the_npm_package_ships_what_runs():
+    """npm publishes only what `files` names, plus these three regardless."""
+    shipped = set(npm_package()["files"]) | {"package.json", "README.md", "LICENSE"}
+    missing = [path for path in RUNTIME if path not in shipped]
+    assert not missing, f"package.json `files` leaves out {missing}"

@@ -28,11 +28,12 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           python - <<'PY'
-          import os, re, sys, yaml
+          import json, os, re, sys, yaml
           version = os.environ["TAG"].removeprefix("v")
           found = {
               "extension.yml": yaml.safe_load(open("extension.yml"))["extension"]["version"],
               "preset/preset.yml": yaml.safe_load(open("preset/preset.yml"))["preset"]["version"],
+              "package.json": json.load(open("package.json"))["version"],
           }
           wrong = {k: v for k, v in found.items() if v != version}
           if wrong:
@@ -73,3 +74,35 @@ jobs:
             gh release create "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
           fi
           echo "Archive: https://github.com/${{ github.repository }}/archive/refs/tags/$TAG.zip"
+
+  npm:
+    name: Publish to npm
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lets npm attach a provenance statement naming this workflow run.
+      id-token: write
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+
+      # npm is a second channel. Without a token the GitHub release still
+      # stands, and a version already on npm is left alone on a re-run.
+      - name: Publish
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::NPM_TOKEN is not set; nothing was published to npm."
+            exit 0
+          fi
+          spec="$(node -p 'const p = require("./package.json"); `${p.name}@${p.version}`')"
+          if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
+            echo "$spec is already on npm"
+            exit 0
+          fi
+          npm publish --provenance

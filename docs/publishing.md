@@ -10,9 +10,9 @@ every user installs.
 
 ## Before tagging
 
-- `extension.yml` and `preset/preset.yml` carry the same version, the README
+- `extension.yml`, `preset/preset.yml` and `package.json` carry the same version, the README
   badge names it, and `CHANGELOG.md` has a dated `## [X.Y.Z] - YYYY-MM-DD`
-  section for it. `tests/test_packaging.py` checks all four, and the release
+  section for it. `tests/test_packaging.py` checks all five, and the release
   workflow checks them again against the tag.
 - CI is green on `main`, including the `integration` job, which installs the
   extension into a real Spec Kit project and checks that `.extensionignore`
@@ -31,6 +31,15 @@ disagrees with the manifests or the changelog, runs the tests, and publishes
 the GitHub release with the changelog section as its notes. A release already
 created on the Releases page (which pushes the tag and so starts the workflow)
 is kept and given those notes instead of being created a second time.
+
+### npm
+
+The same workflow then publishes `spec-kit-design-system` to npm, if the
+repository has an `NPM_TOKEN` secret (Settings → Secrets and variables →
+Actions): a granular npm access token with read and write access to packages
+that may bypass 2FA. Without it the job warns and publishes nothing; add the
+secret and re-run the job. The npm version cannot be replaced once published, so
+moving a tag does not change it.
 
 ### Replacing a published tag
 

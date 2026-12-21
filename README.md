@@ -77,7 +77,15 @@ specify preset add --dev .specify/extensions/design/preset
 ```
 
 Once the extension is listed in the community catalog, `specify extension
-search design` finds it too. To work from a clone instead:
+search design` finds it too. From npm, once published there:
+
+```bash
+npm install --save-dev spec-kit-design-system
+specify extension add --dev node_modules/spec-kit-design-system
+specify preset add --dev node_modules/spec-kit-design-system/preset
+```
+
+To work from a clone instead:
 
 ```bash
 git clone https://github.com/artursopelnik/spec-kit-design-system
