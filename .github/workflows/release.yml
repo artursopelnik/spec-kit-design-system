@@ -6,6 +6,9 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  # By hand, for a released version that never reached npm. Publishes to npm
+  # only, and only while everything but the prose still matches the tag.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,6 +16,7 @@ permissions:
 jobs:
   release:
     name: Publish GitHub release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -78,6 +82,9 @@ jobs:
   npm:
     name: Publish to npm
     needs: release
+    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    # The environment holds the NPM_TOKEN secret and is named after it.
+    environment: NPM_TOKEN
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -87,10 +94,18 @@ jobs:
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
+
+      - name: Still what the tag released
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          tag="v$(node -p 'require("./package.json").version')"
+          git diff --exit-code --stat "$tag" HEAD -- . ':!README.md' ':!docs' ':!.github'
 
       # npm is a second channel. Without a token the GitHub release still
       # stands, and a version already on npm is left alone on a re-run.

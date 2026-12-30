@@ -35,10 +35,11 @@ is kept and given those notes instead of being created a second time.
 ### npm
 
 The same workflow then publishes `spec-kit-design-system` to npm, if the
-repository has an `NPM_TOKEN` secret (Settings → Secrets and variables →
-Actions): a granular npm access token with read and write access to packages
+`NPM_TOKEN` environment (Settings → Environments) holds a secret of the same
+name: a granular npm access token with read and write access to packages
 that may bypass 2FA. Without it the job warns and publishes nothing; add the
-secret and re-run the job. The npm version cannot be replaced once published, so
+secret and start the workflow by hand on `main`, which publishes to npm only and
+stops if the code no longer matches the tag. The npm version cannot be replaced once published, so
 moving a tag does not change it.
 
 ### Replacing a published tag
