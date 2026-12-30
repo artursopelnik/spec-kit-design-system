@@ -34,13 +34,15 @@ is kept and given those notes instead of being created a second time.
 
 ### npm
 
-The same workflow then publishes `spec-kit-design-system` to npm, if the
-`NPM_TOKEN` environment (Settings → Environments) holds a secret of the same
-name: a granular npm access token with read and write access to packages
-that may bypass 2FA. Without it the job warns and publishes nothing; add the
-secret and start the workflow by hand on `main`, which publishes to npm only and
-stops if the code no longer matches the tag. The npm version cannot be replaced once published, so
-moving a tag does not change it.
+The same workflow then publishes `spec-kit-design-system` to npm through
+trusted publishing, without a stored token. The entry on npmjs.com (package
+settings, Trusted Publisher) names the repository, the workflow `release.yml`
+and the environment `NPM_TOKEN`; renaming any of them breaks publishing.
+
+If a released version did not reach npm, start the workflow by hand on `main`.
+It then publishes to npm only, and stops if the code no longer matches the tag.
+The npm version cannot be replaced once published, so moving a tag does not
+change it.
 
 ### Replacing a published tag
 

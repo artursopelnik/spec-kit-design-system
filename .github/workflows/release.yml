@@ -83,15 +83,14 @@ jobs:
     name: Publish to npm
     needs: release
     if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') }}
-    # The environment holds the NPM_TOKEN secret and is named after it.
+    # Part of the trusted publisher entry on npmjs.com, so the name has to stay.
     environment: NPM_TOKEN
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Lets npm attach a provenance statement naming this workflow run.
+      # Trusted publishing: npm accepts this workflow run in place of a token,
+      # and attaches a provenance statement naming it.
       id-token: write
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -107,14 +106,10 @@ jobs:
           tag="v$(node -p 'require("./package.json").version')"
           git diff --exit-code --stat "$tag" HEAD -- . ':!README.md' ':!docs' ':!.github'
 
-      # npm is a second channel. Without a token the GitHub release still
-      # stands, and a version already on npm is left alone on a re-run.
+      # npm is a second channel. A version already on npm is left alone on a
+      # re-run.
       - name: Publish
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::warning::NPM_TOKEN is not set; nothing was published to npm."
-            exit 0
-          fi
           spec="$(node -p 'const p = require("./package.json"); `${p.name}@${p.version}`')"
           if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
             echo "$spec is already on npm"
