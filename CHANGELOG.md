@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- When a design system CLI run through `npx` fails on its first start, the
+  reason is now the CLI's own error, not npm's note about the download.
+
 ## [1.0.0] - 2026-12-03
 
 First stable release. The commands, the `ds.sh` JSON output, the adapter format

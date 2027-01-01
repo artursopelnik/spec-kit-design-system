@@ -127,6 +127,9 @@ PROBE_TIMEOUT = 30
 ERROR_DETAIL_CHARS = 500
 CLI_PROSE_CHARS = 200
 
+# What `npx` says on stderr about fetching a package. It is not why a CLI failed.
+NPM_NOTICE = re.compile(r"^npm (?:warn|notice)\b.*\n?", re.IGNORECASE | re.MULTILINE)
+
 # How many results a listing hands back before the caller has to narrow the
 # question. Not a limit on the design system: the full answer is one call away.
 SEARCH_HITS_RETURNED = 20
@@ -1168,8 +1171,11 @@ class ProcessTransport:
 
         # Anything else that failed is a failure to ask, not an answer.
         if code or (proc.returncode != 0 and not exited_with_answer):
-            detail = (proc.stderr or "").strip() or (
-                raw if parsed is None else json.dumps(parsed)
+            stderr = (proc.stderr or "").strip()
+            detail = (
+                NPM_NOTICE.sub("", stderr).strip()
+                or (raw if parsed is None else json.dumps(parsed))
+                or stderr
             )
             return Fetched(
                 "unreachable",

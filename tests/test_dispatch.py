@@ -113,6 +113,26 @@ def test_missing_binary_is_unavailable(design, project, write_config, fake_cli):
     assert result["available"] is False and "not found" in result["reason"]
 
 
+@pytest.mark.parametrize(
+    "said, expected",
+    [
+        ("echo 'npm warn exec will be installed' >&2; echo 'Invalid configuration'", "Invalid configuration"),
+        ("echo 'npm warn exec will be installed' >&2; echo 'registry down' >&2", "registry down"),
+        ("echo 'npm warn exec will be installed' >&2", "npm warn exec will be installed"),
+    ],
+    ids=["cause-on-stdout", "cause-on-stderr", "nothing-else-said"],
+)
+def test_an_npm_notice_does_not_hide_why_the_cli_failed(
+    design, project, write_config, fake_cli, said, expected
+):
+    """`npx` announces a first download on stderr. Quoting that alone hid the
+    reason the CLI itself had printed on stdout."""
+    write_config({"adapter": "fake", "bin": _script(project, f"{said}; exit 1")})
+    result = run(design, "component", name="Button")
+    assert result["available"] is False
+    assert result["reason"] == expected
+
+
 # --- the probe ---------------------------------------------------------------
 
 
