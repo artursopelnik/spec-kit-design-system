@@ -1033,7 +1033,9 @@ class FileTransport:
             )
         path = request.base / target[0]
         if not path.is_file():
-            return Fetched("unreachable", reason=f"{path} not found")
+            setup = request.adapter.get("setup")
+            hint = f". Create it from the project's root with: {setup}" if setup else ""
+            return Fetched("unreachable", reason=f"{path} not found{hint}")
         try:
             document = read_structured(path)
         except ValueError as exc:

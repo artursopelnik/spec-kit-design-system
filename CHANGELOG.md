@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/node/mui-inventory.mjs` writes the inventory the `mui` adapter reads
+  from the installed MUI packages (MUI 5 and later, MUI X included): components
+  with their props, variants and states, documented arrangements as patterns,
+  and the tokens and breakpoints of your theme. Your own entries are kept.
+- `setup` in an adapter: the command the gate names while the inventory file is
+  missing.
+
+### Changed
+
+- The `mui` adapter trims search hits to name, description, usage, variants and
+  parts. `component` still returns the full record.
+
 ### Fixed
 
 - When a design system CLI run through `npx` fails on its first start, the

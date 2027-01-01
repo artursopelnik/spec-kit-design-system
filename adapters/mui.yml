@@ -1,21 +1,23 @@
 # Adapter: MUI (Material UI) (https://mui.com)
 #
 # MUI (Material UI) has no CLI that answers "what components exist and what is this one",
-# which is what the reuse ladder needs. So this adapter reads an inventory file
-# your project generates, exactly like `static-json`, and exists so that
-# `adapter: mui` names the system you use and `auto` can pick it from
-# `@mui/material` in package.json.
+# which is what the reuse ladder needs. So this adapter reads an inventory file,
+# exactly like `static-json`. Write it from the MUI packages you have installed,
+# in your project's root:
+#
+#   node .specify/extensions/design/scripts/node/mui-inventory.mjs --theme src/theme.ts
+#
+# `auto` picks this adapter from `@mui/material` in package.json.
 #
 #   # design-config.yml
 #   adapter: mui
 #   source: ".design-system/inventory.json"   # default
 #
-# Your theme (`createTheme`) is where tokens and breakpoints live; export it into the `tokens` and `breakpoints` keys.
+# Your theme (`createTheme`) is where tokens and breakpoints live. Leave `--theme`
+# out if you use MUI's default theme. Run the script again after a MUI update.
 #
-# The inventory shape is documented in `static-json.yml`. Generate it from
-# Storybook, your component metadata, or a short build script, and commit it or
-# build it in CI. Include "breakpoints": responsive requirements are written
-# using those names, and a name the agent cannot look up is a name it will invent.
+# The inventory shape is documented in `static-json.yml`. Add your own components
+# and principles to the same file: entries without a `from` field are kept.
 
 id: mui
 name: "MUI (Material UI)"
@@ -23,12 +25,19 @@ bin: ""
 
 source: ".design-system/inventory.json"
 
+# What the gate suggests while that file does not exist.
+setup: "node .specify/extensions/design/scripts/node/mui-inventory.mjs"
+
 capabilities:
   search:
     # Matched in-process against name, description and usage fields.
     read_file: "{source}"
     search_keys: ["components", "patterns"]
     match_fields: ["name", "description", "usage"]
+    # A record carries every prop, so a hit names the component and `component`
+    # has the rest.
+    hit_fields:
+      ["name", "description", "usage", "avoid", "variants", "composes"]
 
   list_components:
     read_file: "{source}"

@@ -131,6 +131,23 @@ jobs:
           print("hooks registered; before_plan is blocking")
           PY
 
+      - name: The MUI inventory is written from the real packages
+        working-directory: proj
+        run: |
+          # MUI's own files are the script's input, so a change upstream shows
+          # here and nowhere else. The weekly run is what catches it.
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund @mui/material @mui/x-date-pickers \
+            @emotion/react @emotion/styled react react-dom
+          ds=.specify/extensions/design/scripts/bash/ds.sh
+          $ds gate | grep -q mui-inventory.mjs
+          node .specify/extensions/design/scripts/node/mui-inventory.mjs
+          $ds query component Button | grep -q 'variant: contained | outlined | text = text'
+          $ds query search "date picker" | grep -q '"DatePicker"'
+          $ds query pattern "Transfer List" | grep -q Checkbox
+          $ds query tokens | grep -q '"main":"#'
+          rm -rf .design-system node_modules package.json package-lock.json
+
       - name: Preset append composition actually composes
         working-directory: proj
         run: |

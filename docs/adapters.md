@@ -22,15 +22,30 @@ Save as `.specify/extensions/design/adapters/acme.yml`, then `adapter: acme` in 
 
 ## Shipped adapters
 
-| Adapter                                    | Basis                                                                                                                                                                                  |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shadcn`                                   | The shadcn CLI. `docs` and `info` emit JSON; `search` and `view` print for humans, which is usable but less structured. No token command exists, so `tokens` is deliberately unmapped. |
-| `mui`, `antd`, `chakra`, `radix`, `ark-ui` | Libraries with no query CLI. Each reads the same generated inventory as `static-json`, so `adapter: mui` names your system and `auto` can pick it from `package.json`.                 |
-| `static-json`                              | No CLI at all. Reads a generated inventory file.                                                                                                                                       |
-| `markdown-specs`                           | No CLI and no inventory: a folder of Markdown spec files, one per foundation, token group and component, read as it is.                                                                |
-| `example`                                  | A template with invented flags. It will not run as-is, on purpose.                                                                                                                     |
+| Adapter                             | Basis                                                                                                                                                                                  |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shadcn`                            | The shadcn CLI. `docs` and `info` emit JSON; `search` and `view` print for humans, which is usable but less structured. No token command exists, so `tokens` is deliberately unmapped. |
+| `mui`                               | MUI has no query CLI, so a script writes the inventory from the packages you have installed. See [MUI](#mui).                                                                          |
+| `antd`, `chakra`, `radix`, `ark-ui` | Libraries with no query CLI. Each reads the same generated inventory as `static-json`, so `adapter: antd` names your system and `auto` can pick it from `package.json`.                |
+| `static-json`                       | No CLI at all. Reads a generated inventory file.                                                                                                                                       |
+| `markdown-specs`                    | No CLI and no inventory: a folder of Markdown spec files, one per foundation, token group and component, read as it is.                                                                |
+| `example`                           | A template with invented flags. It will not run as-is, on purpose.                                                                                                                     |
 
 If a shipped adapter drifts from its CLI, fix the YAML — that is the whole point of keeping it out of the code.
+
+### MUI
+
+Run this in your project's root, and again after a MUI update:
+
+```bash
+node .specify/extensions/design/scripts/node/mui-inventory.mjs --theme src/theme.ts
+```
+
+It reads `@mui/material`, `@mui/lab` and the `@mui/x-*` packages from `node_modules` and writes `.design-system/inventory.json`. Commit that file.
+
+- **Theme.** `--theme` names the module that exports your theme, as default or as `theme`. Leave it out if you use MUI's default theme. If the script finds a theme of your own and was not given it, it leaves the tokens out and says so. A TypeScript file needs Node.js 22.18 or newer, and the module must not rely on path aliases of your bundler.
+- **Your own components.** Add them to the same file, and your principles too. Entries without a `from` field are kept on the next run, and win over a generated entry of the same name.
+- **Descriptions** come from the index MUI publishes at mui.com. `--offline` skips them, and the search then has only names, props and demo titles to go by.
 
 ## The capability contract
 
