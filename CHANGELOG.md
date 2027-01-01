@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-01
+
 ### Added
 
 - `scripts/node/mui-inventory.mjs` writes the inventory the `mui` adapter reads
@@ -550,7 +552,8 @@ Issue import and export. The catalog already covers both directions
 The ledger sits in `.specify/memory/` because `memory-loader` already loads
 that directory into agent context.
 
-[Unreleased]: https://github.com/artursopelnik/spec-kit-design-system/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/artursopelnik/spec-kit-design-system/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/artursopelnik/spec-kit-design-system/compare/v0.1.0...v0.2.0

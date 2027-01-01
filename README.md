@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/artursopelnik/spec-kit-design-system/actions/workflows/ci.yml"><img src="https://github.com/artursopelnik/spec-kit-design-system/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
-  <a href="https://github.com/artursopelnik/spec-kit-design-system/releases"><img src="https://img.shields.io/badge/version-1.0.0-green" alt="Version 1.0.0"></a>
+  <a href="https://github.com/artursopelnik/spec-kit-design-system/releases"><img src="https://img.shields.io/badge/version-1.1.0-green" alt="Version 1.1.0"></a>
   <a href="https://github.com/github/spec-kit"><img src="https://img.shields.io/badge/spec--kit-extension-blue?logo=github" alt="Spec Kit extension"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
 </p>
@@ -39,7 +39,7 @@ You need a [Spec Kit](https://github.com/github/spec-kit) project (`>=1.0.0,<2.0
 **1. Install the extension and its preset** in your project:
 
 ```bash
-specify extension add design --from https://github.com/artursopelnik/spec-kit-design-system/archive/refs/tags/v1.0.0.zip
+specify extension add design --from https://github.com/artursopelnik/spec-kit-design-system/archive/refs/tags/v1.1.0.zip
 specify preset add --dev .specify/extensions/design/preset
 ```
 
@@ -202,7 +202,7 @@ An adapter tells the extension how to ask your system. It is a short YAML file w
 | Adapter | For |
 |---|---|
 | `shadcn` | [shadcn/ui](https://ui.shadcn.com), via its CLI and registries. It publishes no machine-readable principles, so the default set applies unless you set `principles.source` |
-| `mui` | [MUI](https://mui.com) (Material UI), via an inventory file |
+| `mui` | [MUI](https://mui.com) (Material UI and MUI X), via an inventory file the extension writes for you |
 | `antd` | [Ant Design](https://ant.design), via an inventory file |
 | `chakra` | [Chakra UI](https://chakra-ui.com), via an inventory file |
 | `radix` | [Radix UI](https://www.radix-ui.com), via an inventory file |
@@ -211,7 +211,13 @@ An adapter tells the extension how to ask your system. It is a short YAML file w
 | `markdown-specs` | A design system written down as a folder of Markdown spec files (`foundations/`, `tokens/`, `atoms/`, `molecules/`, `organisms/`), read as it is |
 | `example` | Template to copy for your own CLI |
 
-For MUI, Ant Design, Chakra UI, Radix UI and Ark UI, your project generates the inventory file (default `.design-system/inventory.json`, shape in [adapters/static-json.yml](adapters/static-json.yml)). Without it, the run stops.
+**MUI:** run this once in your project, and again after a MUI update. It reads your installed packages and your theme ([details](docs/adapters.md#mui)):
+
+```bash
+node .specify/extensions/design/scripts/node/mui-inventory.mjs --theme src/theme.ts
+```
+
+**Ant Design, Chakra UI, Radix UI and Ark UI:** your project generates the inventory file (default `.design-system/inventory.json`, shape in [adapters/static-json.yml](adapters/static-json.yml)). Without it, the run stops.
 
 Do you have one Markdown file per component? `markdown-specs` reads the folder as it is (default `.design-system/specs`, layout in [adapters/markdown-specs.yml](adapters/markdown-specs.yml)).
 
