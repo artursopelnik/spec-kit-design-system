@@ -11,8 +11,6 @@ pytest.ini
 # Repository and editor tooling
 .github/
 .claude/
-.mcp.json
-.ignore
 .nvmrc
 .prettierrc
 .prettierignore
