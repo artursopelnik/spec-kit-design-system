@@ -1,83 +1,62 @@
-# Design System Extension for Spec Kit
+![Animation in three steps. 1, say what should change: a man writes a short request, filter the booking list. 2, it asks your system: a row of filters and a confirmation are reused, a date range is combined from Calendar and Popover. 3, it builds and checks: your components, your colors and spacing, your design rules, decisions saved for next time.](.github/images/ask-your-design-system.gif)
 
-[![Spec Kit](https://img.shields.io/badge/spec--kit-extension-blue?logo=github)](https://github.com/github/spec-kit)
-[![Version](https://img.shields.io/badge/version-1.0.0-green)](https://github.com/artursopelnik/spec-kit-design-system/releases)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<h1 align="center">Design System Extension for Spec Kit</h1>
 
 <p align="center">
-  <b>You write the RFC. Your design system picks the components.</b><br>
-  One command runs the whole <a href="https://github.com/github/spec-kit">Spec Kit</a> workflow, and every UI decision in it<br>
-  is answered by <i>your</i> design system instead of guessed by the agent.
+  <b>You say what should change. Your design system picks the components.</b><br>
+  An extension for <a href="https://github.com/github/spec-kit">Spec Kit</a>. Your coding agent asks your design system instead of guessing.<br>
+  Free and open source.
 </p>
 
----
+<p align="center">
+  <a href="#what-you-get">What you get</a> &bull;
+  <a href="#get-started">Get started</a> &bull;
+  <a href="#how-it-works">How it works</a> &bull;
+  <a href="#your-design-system">Your design system</a> &bull;
+  <a href="#faq">FAQ</a>
+</p>
 
-## What it does
+<p align="center">
+  <a href="https://github.com/artursopelnik/spec-kit-design-system/actions/workflows/ci.yml"><img src="https://github.com/artursopelnik/spec-kit-design-system/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/artursopelnik/spec-kit-design-system/releases"><img src="https://img.shields.io/badge/version-1.0.0-green" alt="Version 1.0.0"></a>
+  <a href="https://github.com/github/spec-kit"><img src="https://img.shields.io/badge/spec--kit-extension-blue?logo=github" alt="Spec Kit extension"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
+</p>
 
-You hand it an RFC:
+## What you get
 
-```text
-/speckit.design.run docs/rfcs/newsletter-footer.md
-```
+- **Your components first.** Before anything new is built, the agent has to search what you already have and say why it does not fit.
+- **No plan without an answer.** Planning waits until every part of the interface is decided. If your design system cannot be reached, the run stops.
+- **Your rules in the spec.** They become numbered requirements with acceptance criteria.
+- **A check at the end.** A script looks for raw values and unknown tokens, then a separate review compares the result with the spec. Findings are fixed and checked again.
+- **A memory.** Decisions are saved in your repository. The next feature that needs a date range finds the answer there.
+- **Any design system.** It works with a command line tool, files or an MCP server. This extension knows no components of its own.
 
-That is the whole interface. You do not drive the phases, manage context or
-configure the workflow.
+## Get started
 
-From that one line it asks what the RFC leaves open, writes a spec naming your
-real components and tokens, plans, implements, and then checks the result. Every
-answer about components, patterns, tokens and rules comes from your design
-system, through a short adapter. This repo holds no component knowledge of its
-own. It asks yours.
+You need a [Spec Kit](https://github.com/github/spec-kit) project (`>=1.0.0,<2.0.0`), `bash` and Python `>=3.9` with PyYAML (`pip install pyyaml`). Your design system has to be readable for an agent: a command line tool, a registry or files. A Figma library alone is not enough.
 
-What that changes in practice:
-
-- **It looks before it builds.** Every UI need climbs a ladder: Recall → Reuse →
-  Compose → Extend → Create. It is strict about what goes in and light on how
-  things are used: a component that already covers the need is one search
-  away, and the full argument, with a gap record, is reserved for what would
-  be new. Something new is built as a lab component in your project, never
-  quietly added to the design system.
-- **It remembers.** Each decision lands in a committed ledger, keyed by UI
-  capability. The next feature that needs a date range reads the answer instead
-  of searching again, even when it words the need differently.
-- **It blocks.** `/speckit.plan` does not start until every UI surface has a
-  documented resolution, and your design system's rules land in the spec as
-  numbered requirements (`DS-001: ... MUST ...`) with acceptance criteria. If
-  the design system cannot be reached, planning stops. It never continues as if
-  your system had nothing to say.
-- **It keeps the context lean, and the calls few.** Each phase starts with
-  only what it needs, never the whole inventory. Everything else stays one
-  call away, and each answer is remembered for the feature, so your design
-  system's CLI is asked a question once, not once per phase and task.
-  `ds.sh cache stats` says how often it was actually called.
-- **It checks its own work.** A script settles what needs no judgement (raw
-  values, token names that do not exist, tokens the contract asks for that the
-  code never uses), then a separate pass reviews the implementation against
-  the spec and the ladder decisions once. Findings go back into
-  implementation, and a second round checks only the fixes.
-- **It fits any design system.** A short YAML adapter maps a small capability
-  contract onto whatever your system exposes: a CLI, files, or an MCP tool.
-
-Spec Kit's hooks give you the *when*. This is the *what*, already built and
-tested.
-
-## Quick start
-
-**You need:** Spec Kit `>=1.0.0,<2.0.0`, `bash`, Python `>=3.9` with PyYAML
-(`pip install pyyaml`), and a design system an agent can read: a CLI, a
-registry, or a generated JSON file. If it only exists as a Figma library and
-tribal knowledge, there is nothing to ask.
-
-**1. Install it into your Spec Kit project.** The extension, then the preset
-that ships inside it:
+**1. Install the extension and its preset** in your project:
 
 ```bash
 specify extension add design --from https://github.com/artursopelnik/spec-kit-design-system/archive/refs/tags/v1.0.0.zip
 specify preset add --dev .specify/extensions/design/preset
 ```
 
-It is listed in the Spec Kit community catalog, so `specify extension search
-design` finds it too. Or from npm:
+**2. Write down what should change.** A few lines are enough, [here is an example](#what-you-write).
+
+**3. Run it** in your coding agent:
+
+```text
+/speckit.design.run docs/rfcs/newsletter-footer.md
+```
+
+That is the only command you need. The extension detects [which design system](#your-design-system) you use.
+
+<details>
+<summary><b>Install from npm or from a clone</b></summary>
+
+From npm:
 
 ```bash
 npm install --save-dev spec-kit-design-system
@@ -85,7 +64,7 @@ specify extension add --dev node_modules/spec-kit-design-system
 specify preset add --dev node_modules/spec-kit-design-system/preset
 ```
 
-To work from a clone instead:
+From a clone:
 
 ```bash
 git clone https://github.com/artursopelnik/spec-kit-design-system
@@ -93,21 +72,12 @@ specify extension add --dev /path/to/spec-kit-design-system
 specify preset add --dev /path/to/spec-kit-design-system/preset
 ```
 
-**2. Run it on an RFC.** The adapter is detected, so there is nothing to
-configure:
+The extension is also listed in the Spec Kit community catalog: `specify extension search design`.
 
-```text
-/speckit.design.run docs/rfcs/newsletter-footer.md
-```
+</details>
 
-That's it. ✅
-
-> [!NOTE]
-> The preset installs separately because extensions can only *replace*
-> templates, which would fork your `spec-template`. Presets can *append*, so
-> the design sections compose in without forking anything.
-
-### Want to see it first?
+<details>
+<summary><b>Try it with a sample design system</b></summary>
 
 From a clone of this repository:
 
@@ -116,21 +86,18 @@ From a clone of this repository:
 cd /tmp/design-demo
 ```
 
-That builds a throwaway project wired to a fixture design system: ten
-components, two patterns, tokens, breakpoints, principles. Walk it with
-[examples/README.md](examples/README.md).
+This creates a project with a small design system: ten components, two patterns, tokens, breakpoints and principles. An existing folder at that path is replaced. [examples/README.md](examples/README.md) shows what to try.
 
-## The RFC you write
+</details>
 
-An RFC says **what should change and why**, before anyone builds it. It is the
-only input this extension takes. It is not a spec: no component names and no
-implementation. Which components to use comes out of the workflow.
+Found it useful? A star helps others find it.
 
-What it has to *look* like may already be decided, and then it belongs in the
-RFC: paste your guidelines under a design heading, as free text, naming tokens
-where you know them. The workflow checks every token name against your design
-system, carries the brief into the spec's requirements, and validation checks
-the code uses them.
+## What you write
+
+A short document that says what should change and why, also called an RFC. Leave out component names, because finding them is the job of the workflow. If the look is already decided, add it under a design heading.
+
+<details>
+<summary><b>See an example</b></summary>
 
 ```markdown
 # RFC: Newsletter signup in the footer
@@ -158,71 +125,19 @@ Field and button sit on one row from `md` up, `space.4` apart.
 - Double opt-in by email?
 ```
 
-Start from [templates/rfc-template.md](templates/rfc-template.md).
+</details>
 
-Where the RFC lives does not matter: a markdown file, a GitHub or GitLab issue,
-a Jira ticket, text an MCP server handed you. The extension takes the text and
-ignores where it came from. None of those integrations live here; compose an
-extension such as [spec-kit-jira](https://github.com/mbachorik/spec-kit-jira)
-instead.
+Start from [the template](templates/rfc-template.md). The text can also come from a GitHub issue or a Jira ticket. New features, changes and bug fixes all work the same way.
 
-And you never declare a type. The RFC above is a UI feature, and the extension
-works that out from the text:
-
-| Kind | Example | What happens |
-|---|---|---|
-| UI feature | "Newsletter signup in the footer" | Full workflow, your design system is consulted at every phase |
-| UI change | "Make the toolbar usable on mobile" | Same, held to rules such as reflow and touch targets |
-| UI bug | "The error message on the login form is unreadable" | Same, checked against your tokens and states instead of a one-off fix |
-
-## What happens after you hit enter
+## How it works
 
 ```text
-RFC
- ↓
-Clarify      what the RFC does not say
- ↓
-Specify      the spec, from the RFC
- ↓
-Plan         Recall → Reuse → Compose → Extend → Create, against the real system,
-             then the spec's design requirements, with its real components and tokens
- ↓
-Tasks        the plan broken into steps
- ↓
-Implement    against the components' real props, states and tokens
- ↓
-Validate     a mechanical scan, then an independent review, not the implementer
-             signing off its own work
- ↓
-Fix          findings feed back in; the next round checks only the fixes
- ↓
-Verify       in the clean round: RFC criteria and spec requirements checked over
-             the whole change
- ↓
-Done
+Your text → Clarify → Specify → Plan → Tasks → Implement → Validate → Fix → Verify
 ```
 
-You only need the first command below. The rest are what it drives, and they
-also fire as Spec Kit hooks, so they hold for anyone working phase by phase.
+Your design system is asked before the plan is written. For every part of the interface, the agent climbs the same ladder and stops at the first step that works:
 
-| Command | Hook | Purpose |
-|---|---|---|
-| `/speckit.design.run <rfc>` | | The whole workflow. The one to remember. |
-| `/speckit.design.check` | `before_plan` | Resolves principles and tokens, walks the reuse ladder, writes the design requirements into the spec, and gates planning on it (blocking) |
-| `/speckit.design.validate` | `after_implement` | The independent checker |
-
-## The ladder
-
-The central rule: **Recall → Reuse → Compose → Extend → Create**. Before a new
-component is proposed or built, each rung is tried in order.
-
-It is strict about what goes in and light on how things are used. Most
-surfaces stop on the short path: an earlier decision is recalled, or one search
-finds a component that covers the surface, and that is the whole walk. The full
-walk, with its candidate tables and a gap record, is reserved for the surfaces
-that would bring something new into your codebase.
-
-| Rung | Question |
+| Step | Question |
 |---|---|
 | 0. Recall | Has another feature already decided this? |
 | 1. Reuse | Does an existing component cover it? For a page, form or section: does a pattern, asked first? |
@@ -231,21 +146,10 @@ that would bring something new into your codebase.
 | 4. Extend | Can a component be extended through a sanctioned mechanism? |
 | 5. Create | Only when 1 through 4 are documented as insufficient. |
 
-It is DRY for UI: share and adapt what exists, build new as a last resort. Three
-rules keep it honest.
+If something new is needed, the agent builds a *lab component*. It lives in your project, uses your tokens and is marked as not part of the design system. A gap record explains why it was needed, so the owners of the design system can decide what to do with it.
 
-**A rung is never rejected on a hunch.** Rejecting one means naming the
-candidates searched and why each is insufficient. "Doesn't fit" is not a reason.
-
-**Describe capabilities, not components.** Write "a control for picking a start
-and end date", never "a DateRangePicker". Naming the component pre-decides the
-ladder.
-
-**Create is fine, as long as it is visible.** What gets built is a *lab
-component*: it lives in your project, is made from the system's own tokens and
-primitives, covers what this feature needs and no more, and is marked as not
-part of the design system. It comes with a gap record, the argued case for
-adding it there:
+<details>
+<summary><b>See a gap record</b></summary>
 
 ```markdown
 # Gap: selection of a start and end date
@@ -272,21 +176,28 @@ its Popover primitive, and marked as not part of the design system.
 Give DatePicker a range mode, or ship the paired control as a pattern.
 ```
 
-Note the title. The gap is named by the capability, not by the component that
-will close it. Calling it `DateRangePicker` would pre-decide the very question
-the record exists to argue. That is what separates a real gap your design system
-should close from a search that was not thorough enough.
+The title names the need, not a component. Otherwise the answer would be decided before the search.
 
-A genuine gap is sent to your design system's intake when its CLI offers one.
-Otherwise it stays documented in the feature. Whether the lab component ever
-joins the design system is for its owners to decide, in their own process. Either way the outcome goes into
-the ledger, keyed by capability, and that is what Recall reads next time.
+</details>
+
+<details>
+<summary><b>The commands behind it</b></summary>
+
+`/speckit.design.run` starts the other two for you. They also run as Spec Kit hooks, so they work if you go phase by phase.
+
+| Command | Hook | Purpose |
+|---|---|---|
+| `/speckit.design.run <rfc>` | | The whole workflow |
+| `/speckit.design.check` | `before_plan` | Asks your design system, walks the ladder, writes the requirements into the spec. Blocks the plan until that is done |
+| `/speckit.design.validate` | `after_implement` | The review at the end |
+
+</details>
+
+More: [the workflow in detail](docs/autonomous-workflow.md) and [the architecture](docs/architecture.md).
 
 ## Your design system
 
-The extension asks yours through a thin adapter that maps capabilities
-(`search`, `component`, `tokens`, `principles`, ...) onto a CLI call, a file
-read, or an MCP tool. One adapter can mix all three.
+An adapter tells the extension how to ask your system. It is a short YAML file without rules or component knowledge.
 
 | Adapter | For |
 |---|---|
@@ -300,144 +211,45 @@ read, or an MCP tool. One adapter can mix all three.
 | `markdown-specs` | A design system written down as a folder of Markdown spec files (`foundations/`, `tokens/`, `atoms/`, `molecules/`, `organisms/`), read as it is |
 | `example` | Template to copy for your own CLI |
 
-The library adapters read an inventory file your project generates (default
-`.design-system/inventory.json`, shape in
-[adapters/static-json.yml](adapters/static-json.yml)), because those libraries
-have no CLI to ask. Without the file the gate stops rather than guess.
+For MUI, Ant Design, Chakra UI, Radix UI and Ark UI, your project generates the inventory file (default `.design-system/inventory.json`, shape in [adapters/static-json.yml](adapters/static-json.yml)). Without it, the run stops.
 
-If your design system is already written down as one Markdown file per
-foundation, token group and component, as the guides on making a design system
-AI-ready recommend, there is nothing to generate: `markdown-specs` reads the
-folder (default `.design-system/specs`, picked by `auto` when it exists). Each
-file's title, first paragraph, *Usage* and *Don'ts* sections and front matter
-become the component record, and the token tables under `tokens/` (a name
-and its value per row) become the closed set of names the agent chooses from. Layout and
-tier names: [adapters/markdown-specs.yml](adapters/markdown-specs.yml).
+Do you have one Markdown file per component? `markdown-specs` reads the folder as it is (default `.design-system/specs`, layout in [adapters/markdown-specs.yml](adapters/markdown-specs.yml)).
 
-Adapters only map. They never hold rules or component knowledge, otherwise your
-design system would stop being the source of truth. Writing one:
-[docs/adapters.md](docs/adapters.md).
+- [Write your own adapter](docs/adapters.md)
+- [Configuration](docs/configuration.md): design rules, your Definition of Done, settings
+- [Keep it current](docs/configuration.md#keeping-it-current): find outdated components and raw values in CI
 
-### Principles
+## FAQ
 
-Principles are the rules the work is held to. They resolve from exactly one
-source, never merged:
+<details>
+<summary><b>Why does the run stop before planning?</b></summary>
 
-```text
-1. your design system's CLI      ──┐
-2. static data it ships          ──┼── first one that answers wins
-3. a small default set           ──┘
-```
-
-The default set is fourteen broadly applicable principles: semantic markup,
-keyboard operation, focus, touch targets, reflow, reduced motion, state
-coverage, token use. It carries no colors, breakpoints or sizes, because those
-belong to your system.
-
-If your system publishes principles without a CLI, name the file:
-
-```yaml
-principles:
-  source: "node_modules/@acme/design-system/principles.yml"
-```
-
-See [principles/example.yml](principles/example.yml) for the shape.
-
-### Definition of Done
-
-Principles are your design system's rules. A Definition of Done is your team's,
-so the DoD is never asked of the design system, and **nothing ships as a
-default**. If you keep one, write it in
-`.specify/extensions/design/definition-of-done.md` as a plain list:
-
-```markdown
-# Definition of Done
-
-Agreed in the design system guild, revisit each quarter.
-
-- Unit tests for every new component
-- A Storybook story per variant
-- Changelog entry
-- Design review signed off by someone who did not build it
-```
-
-No schema, no ids, no `verify` field. Headings and prose around the list are
-ignored; the bullets are the DoD. Validation checks each item against what was
-actually built and raises unmet ones as ordinary `DS-F-nnn` findings, so they go
-through the same fix loop as everything else, and the feature is not done until
-they are resolved or argued in writing.
-
-That list is an example to copy and edit, not a starting set. A DoD that arrived
-with an extension would raise findings against rules nobody at your place agreed
-to, which is why the file is empty until you write it. No file means no DoD:
-nothing is checked, nothing nags. To keep it elsewhere, a shared file in a
-monorepo or one your design system package ships, point `dod.source` at it.
-
-### Configuration
-
-For most projects the whole file
-(`.specify/extensions/design/design-config.yml`) is one line:
-
-```yaml
-adapter: shadcn   # or auto (default), mui, antd, chakra, radix, ark-ui, static-json, markdown-specs, your own
-```
-
-Everything else is optional and documented in
-[config-template.yml](config-template.yml): a `bin` override, a `cwd` for
-monorepos, a principles `source`, a `dod.source`, per-capability overrides,
-`workflow.max_validation_rounds`, `cache` settings, and `gate.enforce: false`
-while adopting.
-`SPECKIT_DESIGN_*` environment variables and a gitignored
-`design-config.local.yml` override the committed config.
-
-### Keeping it current
-
-A design system ships; what the project wrote against the old one does not
-update itself. Two commands keep that visible, and both run in CI:
+The design system could not be reached, or a part of the interface has no decision yet. This command names the reason:
 
 ```bash
-ds=.specify/extensions/design/scripts/bash/ds.sh
-$ds sync record            # once: snapshot what the design system offers, and commit it
-$ds sync --strict          # later: what was removed, deprecated or changed since,
-                           # and which specs, ledger decisions and code still name it
-$ds scan --strict --path "src/**/*.tsx"   # hardcoded values where a token exists
+.specify/extensions/design/scripts/bash/ds.sh gate --json
 ```
 
-`sync` compares the design system's components and tokens with the committed
-snapshot (`.specify/memory/design-system-snapshot.json`) and lists every line in
-`specs/`, the implementation and the decision ledger that names something that
-moved. After the references are dealt with, `sync record` takes the new
-snapshot. `scan` reports literal colours, lengths, font stacks, durations,
-z-indices, opacities and font weights, and names the token that already carries
-the value where there is one. Without `--strict` both only report; with it they
-exit 1, so a pipeline can fail on them. A design system that cannot be asked
-fails the check rather than passing it.
+While you are trying it out, `gate.enforce: false` turns the stop into a warning. More in [troubleshooting](docs/troubleshooting.md).
 
-The version prior decisions are checked against is read from the installed
-design system package (or `design_system_package`, or `design_system_version` in
-config), so staleness no longer depends on someone remembering to bump a number.
+</details>
 
-## How it is built
+<details>
+<summary><b>The design system changed, but I still get old answers. Why?</b></summary>
 
-Three layers, only the first is public:
+Answers are remembered for each feature, so your system is not asked the same question twice. `ds.sh cache clear` makes the extension ask again.
 
-- **Commands** (`commands/`): agent-facing prose describing what to do, in what
-  order, and what not to accept.
-- **One script** (`scripts/python/design.py`, with a bash shim): prerequisites,
-  capability dispatch, principles, focused context, workflow position, RFC
-  parsing, the ledger, the implementation scan and the design system sync.
-  Always emits JSON.
-- **Adapters** (`adapters/`): declarative YAML, no code.
+</details>
 
-There is no run-state file. Workflow position is read from the artifacts the
-work already produces (spec, plan, tasks, design document), so an interrupted
-run resumes by reading.
+<details>
+<summary><b>Why is the preset installed separately?</b></summary>
 
-More: [architecture](docs/architecture.md) · [autonomous
-workflow](docs/autonomous-workflow.md) · [adapters](docs/adapters.md) ·
-[troubleshooting](docs/troubleshooting.md)
+An extension can only replace the templates of Spec Kit. A preset can add to them, so your own `spec-template` stays as it is.
 
-## Why Spec Kit
+</details>
+
+<details>
+<summary><b>Why Spec Kit?</b></summary>
 
 `/speckit.design.run` takes an RFC to done in one command, and stops only when
 continuing would mean guessing: the design system is unreachable, no
@@ -459,66 +271,19 @@ reports without blocking. The gate would become advice. The mechanism itself
 (adapters, `scan`, `sync`, the ledger) does not depend on Spec Kit; workflow
 detection does, since it reads Spec Kit's artifacts.
 
-## Troubleshooting
-
-The usual first stops:
-
-- **Planning stops at the gate.** The design system could not be reached, or
-  a UI surface has no documented resolution. Run
-  `.specify/extensions/design/scripts/bash/ds.sh gate --json` and read
-  `REACHABLE` and `PRINCIPLES_SOURCE`.
-- **`PyYAML is required`.** Install it into the interpreter the shim finds:
-  `python3 -m pip install pyyaml`.
-- **The design system changed mid-feature, and answers look stale.** Answers
-  are remembered per feature for `cache.ttl_minutes`. Run
-  `ds.sh cache clear` to ask again; `ds.sh cache stats` shows how often the
-  CLI was actually called.
-- **`bash\r: No such file or directory`.** The checkout was converted to CRLF.
-  Re-clone, or install from the release archive.
-
-More in [docs/troubleshooting.md](docs/troubleshooting.md).
+</details>
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening one, run the tests below;
-CI runs the same, plus a real install into a Spec Kit project. An adapter for
-another design system is the most useful contribution, and
-[docs/adapters.md](docs/adapters.md) shows how to write one. Adapters only map,
-so a pull request that teaches an adapter a rule or a component will be asked
-to move that knowledge into the design system instead.
-
-Releases follow [docs/publishing.md](docs/publishing.md), and every change is
-recorded in [CHANGELOG.md](CHANGELOG.md).
-
-## Support
-
-Questions and bug reports go to the
-[issue tracker](https://github.com/artursopelnik/spec-kit-design-system/issues).
-Include the output of `ds.sh gate --json` and your Spec Kit version
-(`specify --version`).
-
-## Development
+[Pull requests](https://github.com/artursopelnik/spec-kit-design-system/pulls) are welcome. An adapter for another design system helps most, and [docs/adapters.md](docs/adapters.md) shows how to write one. Please run the tests first:
 
 ```bash
 pip install pytest pyyaml
 python -m pytest
 ```
 
-CI also installs the extension into a real Spec Kit project, validates the
-manifests, checks that hooks register, and walks the example end to end.
+Found a bug? Open an [issue](https://github.com/artursopelnik/spec-kit-design-system/issues) with the output of `ds.sh gate --json` and `specify --version`. Changes are listed in the [changelog](CHANGELOG.md), releases follow [docs/publishing.md](docs/publishing.md).
 
-```text
-commands/      agent-facing command bodies
-scripts/       ds.sh shim + design.py
-adapters/      capability mappings
-principles/    default fallback set and an example
-preset/        spec, plan and constitution addenda
-templates/     RFC template
-examples/      fixture design system and demo project
-docs/          architecture, adapters, workflow, troubleshooting, publishing
-tests/         pytest suite, one file per concern
-```
+Built by [Artur Sopelnik](https://artursopelnik.de) ([LinkedIn](https://www.linkedin.com/in/artur-sopelnik-b93656110/), [me@artursopelnik.de](mailto:me@artursopelnik.de)).
 
-## License
-
-MIT. See [LICENSE](LICENSE).
+[MIT License](LICENSE)
